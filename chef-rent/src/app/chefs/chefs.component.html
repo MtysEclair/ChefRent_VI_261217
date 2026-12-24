@@ -1,0 +1,148 @@
+<main class="container py-4">
+  <h1 class="mb-4">Bérelhető szakácsok</h1>
+
+  @if (saveSuccess()) {
+    <p class="alert alert-success" role="status">{{ saveSuccess() }}</p>
+  }
+
+  @if (saveError()) {
+    <p class="alert alert-danger" role="alert">{{ saveError() }}</p>
+  }
+
+  @if (selectedChef(); as chef) {
+    <section class="card p-3 mb-4">
+      <h2 class="h5">Foglalás – {{ chef.name }}</h2>
+
+      <label for="booking-days" class="form-label">Napok száma</label>
+      <input
+        #daysInput
+        id="booking-days"
+        type="number"
+        min="1"
+        max="30"
+        step="1"
+        class="form-control mb-3"
+        [value]="days()"
+        [disabled]="saving()"
+        (input)="days.set(daysInput.valueAsNumber)"
+      >
+
+      @if (totalPrice() !== null) {
+        <p class="mb-0"><strong>Teljes díj:</strong> {{ totalPrice() }} egység</p>
+      } @else {
+        <p class="text-danger mb-0">Adj meg 1 és 30 közötti egész számot.</p>
+      }
+
+      <button
+        type="button"
+        class="btn btn-primary mt-3"
+        [disabled]="totalPrice() === null || saving()"
+        (click)="saveBooking()"
+      >
+        {{ saving() ? 'Mentés folyamatban…' : 'Foglalás mentése' }}
+      </button>
+    </section>
+  }
+
+  @if (loadingChefs()) {
+    <p class="alert alert-info" role="status">Szakácsok betöltése…</p>
+  } @else if (chefsError()) {
+    <p class="alert alert-danger" role="alert">{{ chefsError() }}</p>
+  } @else {
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <label for="chef-search" class="form-label">Keresés név szerint</label>
+        <input
+          #searchInput
+          id="chef-search"
+          class="form-control"
+          placeholder="Írd be a szakács nevét"
+          [value]="searchText()"
+          (input)="searchText.set(searchInput.value)"
+        >
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label for="cuisine" class="form-label">Konyhatípus</label>
+        <select
+          #cuisineSelect
+          id="cuisine"
+          class="form-select"
+          [value]="selectedCuisine()"
+          (change)="selectedCuisine.set(cuisineSelect.value)"
+        >
+          <option value="">Minden konyha</option>
+          @for (cuisine of cuisines(); track cuisine) {
+            <option [value]="cuisine">{{ cuisine }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label for="sort-order" class="form-label">Rendezés napidíj szerint</label>
+        <select
+          #sortSelect
+          id="sort-order"
+          class="form-select"
+          [value]="sortOrder()"
+          (change)="sortOrder.set(sortSelect.value)"
+        >
+          <option value="default">Eredeti sorrend</option>
+          <option value="asc">Növekvő napidíj</option>
+          <option value="desc">Csökkenő napidíj</option>
+        </select>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-primary mb-3"
+      [attr.aria-pressed]="showFavoritesOnly()"
+      (click)="showFavoritesOnly.set(!showFavoritesOnly())"
+    >
+      {{ showFavoritesOnly() ? 'Összes szakács' : 'Csak a kedvencek' }}
+    </button>
+
+    <p>Találatok: {{ filteredChefs().length }}</p>
+
+    <div class="row g-4">
+      @for (chef of filteredChefs(); track chef.id) {
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="card h-100 shadow-sm">
+            <img class="card-img-top chef-image" [src]="chef.image" [alt]="chef.name">
+
+            <div class="card-body d-flex flex-column">
+              <h2 class="card-title h5">{{ chef.name }}</h2>
+              <p class="text-body-secondary">{{ chef.cuisine }}</p>
+              <p>{{ chef.description }}</p>
+              <p class="mb-1"><strong>Alapdíj:</strong> {{ chef.base_fee }} egység</p>
+              <p><strong>Napidíj:</strong> {{ chef.daily_rate }} egység/nap</p>
+
+              <button
+                type="button"
+                class="btn btn-outline-danger mb-2"
+                [attr.aria-pressed]="isFavorite(chef.id)"
+                (click)="toggleFavorite(chef.id)"
+              >
+                {{ isFavorite(chef.id) ? '♥ Kedvenc' : '♡ Kedvencekhez' }}
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-success mt-auto"
+                [disabled]="saving()"
+                (click)="berel(chef)"
+              >
+                + Bérel
+              </button>
+            </div>
+          </article>
+        </div>
+      } @empty {
+        <div class="col-12">
+          <p class="alert alert-info mb-0">Nincs a feltételeknek megfelelő szakács.</p>
+        </div>
+      }
+    </div>
+  }
+</main>

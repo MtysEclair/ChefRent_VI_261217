@@ -1,0 +1,161 @@
+<section class="container py-4">
+  <h1 class="h4 mb-3">Foglalásaim</h1>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-7">
+      <label for="booking-search" class="form-label">Keresés szakács neve szerint</label>
+      <input
+        #bookingSearch
+        id="booking-search"
+        type="search"
+        class="form-control"
+        [value]="searchText()"
+        (input)="searchText.set(bookingSearch.value)"
+      >
+    </div>
+
+    <div class="col-12 col-md-5">
+      <label for="booking-status-filter" class="form-label">Szűrés státusz szerint</label>
+      <select
+        #statusFilterSelect
+        id="booking-status-filter"
+        class="form-select"
+        [value]="statusFilter()"
+        (change)="statusFilter.set(statusFilterSelect.value)"
+      >
+        <option value="all">Összes állapot</option>
+        <option value="active">Aktív</option>
+        @for (status of bookingStatuses; track status.value) {
+          <option [value]="status.value">{{ status.label }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (bookingActionMessage()) {
+    <p class="alert alert-success" role="status">{{ bookingActionMessage() }}</p>
+  }
+
+  @if (bookingActionError()) {
+    <p class="alert alert-danger" role="alert">{{ bookingActionError() }}</p>
+  }
+
+  @if (editingBooking(); as booking) {
+    <form
+      class="card p-3 mb-4"
+      [formGroup]="editForm"
+      (ngSubmit)="saveBookingEdit()"
+      novalidate
+    >
+      <h2 class="h5">Foglalás szerkesztése – {{ booking.chefName }}</h2>
+
+      <fieldset [disabled]="bookingActionInProgress()">
+        <label for="edit-booking-days" class="form-label">Bérlési napok</label>
+        <input
+          id="edit-booking-days"
+          type="number"
+          min="1"
+          max="30"
+          step="1"
+          class="form-control"
+          formControlName="days"
+        >
+
+        @if (editForm.controls.days.touched && editForm.controls.days.invalid) {
+          <p class="text-danger small mt-1">Adj meg 1 és 30 közötti egész számot.</p>
+        }
+
+        <label for="edit-booking-status" class="form-label mt-3">Státusz</label>
+        <select id="edit-booking-status" class="form-select" formControlName="status">
+          @for (status of bookingStatuses; track status.value) {
+            <option [value]="status.value">{{ status.label }}</option>
+          }
+        </select>
+
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid">
+            Mentés
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="cancelEditing()">
+            Mégse
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  }
+
+  @if (loadingBookings()) {
+    <p class="alert alert-info" role="status">Foglalások betöltése…</p>
+  } @else if (bookingsError()) {
+    <p class="alert alert-danger" role="alert">{{ bookingsError() }}</p>
+  } @else {
+    <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-3">
+      <span>Találatok: <strong>{{ bookingCount() }}</strong></span>
+      <span>Összérték: <strong>{{ bookingTotal() }} egység</strong></span>
+
+      <button
+        type="button"
+        class="btn btn-primary ms-sm-auto"
+        [disabled]="bookingCount() === 0"
+        (click)="exportCsv()"
+      >
+        CSV export
+      </button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Szakács</th>
+            <th scope="col">Napok</th>
+            <th scope="col">Teljes díj</th>
+            <th scope="col">Státusz</th>
+            <th scope="col">Dátum</th>
+            <th scope="col">Műveletek</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (booking of filteredBookings(); track booking.id) {
+            <tr>
+              <td>{{ booking.chefName }}</td>
+              <td>{{ booking.days }}</td>
+              <td>{{ booking.totalPrice }} egység</td>
+              <td>{{ statusLabel(booking.status) }}</td>
+              <td>{{ booking.createdAt }}</td>
+              <td>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    [disabled]="bookingActionInProgress() || editingBooking() !== null"
+                    (click)="startEditing(booking)"
+                  >
+                    Szerkesztés
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    [disabled]="bookingActionInProgress() || editingBooking() !== null"
+                    (click)="deleteBooking(booking)"
+                  >
+                    Törlés
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                {{ bookings().length === 0
+                  ? 'Még nincs foglalás.'
+                  : 'Nincs a keresésnek és a szűrésnek megfelelő foglalás.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
